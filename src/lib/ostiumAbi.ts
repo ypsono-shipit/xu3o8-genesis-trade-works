@@ -109,7 +109,7 @@ export const OSTIUM_SYMBOL: Record<string, string> = {
 };
 
 // Builder fee config — edit BUILDER_ADDRESS to your wallet
-export const BUILDER_ADDRESS = '0x0000000000000000000000000000000000000000' as `0x${string}`;
+export const BUILDER_ADDRESS = '0x6d76cbD9762FC415f9d679BC557D6fFb9F46583b' as `0x${string}`;
 export const BUILDER_FEE_BPS = 10000; // 0.1% (10000 = 0.1%, max 50000 = 0.5%)
 
 export const PRECISION_6 = 1_000_000n;
