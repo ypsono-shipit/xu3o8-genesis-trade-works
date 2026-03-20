@@ -1,4 +1,4 @@
-import { useRef, useMemo, useEffect, useState } from 'react';
+import { useRef, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Sparkles, Html, Float, Environment, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
@@ -76,40 +76,22 @@ function CommodityOre() {
         
         {/* Holographic Label */}
         <Html position={[2.5, 1.5, 0]} center className="pointer-events-none">
-          <div className="bg-[#0a0a0a]/80 backdrop-blur-md border p-3 rounded font-mono text-xs w-52 shadow-lg" style={{ borderColor: `${activeCommodity.color}80`, boxShadow: `0 0 15px ${activeCommodity.color}33` }}>
+          <div className="bg-[#0a0a0a]/80 backdrop-blur-md border p-3 rounded font-mono text-xs w-48 shadow-lg" style={{ borderColor: `${activeCommodity.color}80`, boxShadow: `0 0 15px ${activeCommodity.color}33` }}>
             <div className="font-bold mb-1 border-b pb-1" style={{ color: activeCommodity.color, borderColor: `${activeCommodity.color}4d` }}>
-              {activeCommodity.id === 'URA' ? 'xU3O8 TOKEN' : activeCommodity.name.toUpperCase()}
+              {activeCommodity.name.toUpperCase()}
             </div>
-
-            {activeCommodity.id === 'URA' ? (
-              <>
-                <div className="flex justify-between items-baseline text-gray-300 mb-1">
-                  <span>PRICE:</span>
-                  <span className="text-white font-bold text-sm animate-pulse" style={{ color: activeCommodity.color }}>
-                    {xu3o8Price !== null ? `$${xu3o8Price.toFixed(4)}` : '...'}
-                  </span>
-                </div>
-                <div className="flex justify-between text-gray-300 mt-1 pt-1 border-t border-[#222222]">
-                  <span>SPOT REF:</span>
-                  <span style={{ color: activeCommodity.color }}>${activeCommodity.basePrice.toFixed(2)}</span>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex justify-between text-gray-300">
-                  <span>STATE:</span>
-                  <span className="text-white">{activeCommodity.id === 'WTI' ? 'LIQUID' : 'PHYSICAL'}</span>
-                </div>
-                <div className="flex justify-between text-gray-300">
-                  <span>PURITY:</span>
-                  <span className="text-white">&gt;99.9%</span>
-                </div>
-                <div className="flex justify-between text-gray-300 mt-1 pt-1 border-t border-[#222222]">
-                  <span>SPOT REF:</span>
-                  <span className="animate-pulse" style={{ color: activeCommodity.color }}>${activeCommodity.basePrice.toFixed(2)}</span>
-                </div>
-              </>
-            )}
+            <div className="flex justify-between text-gray-300">
+              <span>STATE:</span>
+              <span className="text-white">{activeCommodity.id === 'WTI' ? 'LIQUID' : 'PHYSICAL'}</span>
+            </div>
+            <div className="flex justify-between text-gray-300">
+              <span>PURITY:</span>
+              <span className="text-white">&gt;99.9%</span>
+            </div>
+            <div className="flex justify-between text-gray-300 mt-1 pt-1 border-t border-[#222222]">
+              <span>SPOT REF:</span>
+              <span className="animate-pulse" style={{ color: activeCommodity.color }}>${activeCommodity.basePrice.toFixed(2)}</span>
+            </div>
           </div>
         </Html>
       </Float>
@@ -139,21 +121,7 @@ function CommodityOre() {
 
 export default function Centerpiece() {
   const { activeCommodity } = useCommodity();
-  const [xu3o8Price, setXu3o8Price] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (activeCommodity.id !== 'URA') return;
-    async function load() {
-      try {
-        const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=uranium&vs_currencies=usd');
-        if (!res.ok) return;
-        const data = await res.json();
-        setXu3o8Price(data?.uranium?.usd ?? null);
-      } catch {}
-    }
-    load();
-  }, [activeCommodity.id]);
-
+  
   return (
     <div className="w-full h-full relative" style={{ backgroundImage: `radial-gradient(circle at center, ${activeCommodity.color}0d 0%, transparent 70%)` }}>
       {/* Background grid */}
