@@ -8,13 +8,13 @@ export interface GNewsArticle {
 }
 
 const QUERIES: Record<string, string> = {
-  URA: 'uranium nuclear energy reactor',
-  XAU: 'gold price bullion market',
-  XAG: 'silver price precious metals',
-  XPD: 'palladium price platinum group',
-  XPT: 'platinum price market',
-  XCU: 'copper price industrial metals',
-  WTI: 'crude oil WTI petroleum OPEC',
+  URA: 'uranium nuclear energy',
+  XAU: 'gold price market',
+  XAG: 'silver price market',
+  XPD: 'palladium',
+  XPT: 'platinum price',
+  XCU: 'copper price market',
+  WTI: 'oil price market',
 };
 
 function todayStr() {
@@ -70,7 +70,7 @@ export async function fetchGNews(commodityId: string): Promise<GNewsArticle[]> {
       url: a.url,
       excerpt: a.description ?? '',
     }));
-    setCache(cacheKey, articles);
+    if (articles.length > 0) setCache(cacheKey, articles);
     return articles;
   } catch (e) {
     console.error('[GNews fetch error]', e);
