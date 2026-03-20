@@ -8,15 +8,6 @@ export interface StockQuote {
   prevClose: number;
 }
 
-export interface NewsItem {
-  id: string;
-  title: string;
-  source: string;
-  time: string;
-  url: string;
-  excerpt: string;
-}
-
 // ─── Stock quotes ─────────────────────────────────────────────────────────────
 
 const STOCK_META: Record<string, { ticker: string; name: string }[]> = {
@@ -90,69 +81,3 @@ export async function fetchStocks(commodityId: string): Promise<StockQuote[]> {
   return results.filter(Boolean) as StockQuote[];
 }
 
-// ─── News ─────────────────────────────────────────────────────────────────────
-
-// All tickers to pull news from per commodity (aggregated + deduped)
-const NEWS_TICKERS: Record<string, string[]> = {
-  URA: ['CCJ', 'UEC', 'OKLO', 'SMR', 'CEG', 'URA'],
-  XAU: ['NEM', 'GOLD', 'FNV', 'AEM', 'GLD'],
-  XAG: ['PAAS', 'AG', 'HL', 'SLV'],
-  XPD: ['SBSW', 'IMPUY', 'PALL', 'PPLT'],
-  XPT: ['SBSW', 'IMPUY', 'PPLT'],
-  XCU: ['FCX', 'SCCO', 'TECK', 'COPX'],
-  WTI: ['XOM', 'CVX', 'COP', 'OXY', 'USO'],
-};
-
-function formatTimeAgo(ts: number): string {
-  const diff = Math.floor((Date.now() / 1000 - ts) / 60);
-  if (diff < 1)    return 'just now';
-  if (diff < 60)   return `${diff} min ago`;
-  if (diff < 1440) return `${Math.floor(diff / 60)}h ago`;
-  return `${Math.floor(diff / 1440)}d ago`;
-}
-
-async function fetchTickerNews(ticker: string, from: string, to: string): Promise<any[]> {
-  try {
-    const res = await fetch(`${BASE}?path=company-news&symbol=${ticker}&from=${from}&to=${to}`);
-    if (!res.ok) return [];
-    const data = await res.json();
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
-
-export async function fetchNews(commodityId: string): Promise<NewsItem[]> {
-  const tickers = NEWS_TICKERS[commodityId] ?? [];
-  if (tickers.length === 0) return [];
-
-  const today = new Date();
-  const from  = new Date(today);
-  from.setDate(from.getDate() - 30);
-  const fmt = (d: Date) => d.toISOString().split('T')[0];
-  const fromStr = fmt(from);
-  const toStr   = fmt(today);
-
-  // Fetch all tickers in parallel
-  const allResults = await Promise.all(tickers.map(t => fetchTickerNews(t, fromStr, toStr)));
-  const combined = allResults.flat();
-
-  // Deduplicate by headline text, sort newest first
-  const seen = new Set<string>();
-  const deduped = combined
-    .filter(item => {
-      if (!item.headline || seen.has(item.headline)) return false;
-      seen.add(item.headline);
-      return true;
-    })
-    .sort((a, b) => b.datetime - a.datetime);
-
-  return deduped.slice(0, 12).map((item, i) => ({
-    id: String(item.id ?? i),
-    title: item.headline,
-    source: item.source,
-    time: formatTimeAgo(item.datetime),
-    url: item.url,
-    excerpt: item.summary?.slice(0, 200) ?? '',
-  }));
-}

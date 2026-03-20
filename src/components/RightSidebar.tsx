@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Newspaper, TrendingUp, TrendingDown, Activity, Factory, FileText, Database, RefreshCw, Globe, Zap, Truck } from 'lucide-react';
+import { Newspaper, TrendingUp, TrendingDown, Activity, Factory, FileText, Database, RefreshCw, Globe, Zap, Truck, Sparkles } from 'lucide-react';
 import { useCommodity } from '../context/CommodityContext';
-import { fetchStocks, fetchNews, StockQuote, NewsItem } from '../services/finnhubService';
+import { fetchStocks, StockQuote } from '../services/finnhubService';
+import { fetchGNews, fetchSummary, GNewsArticle } from '../services/gnewsService';
 
 type Tab = 'FEED' | 'STOCKS' | 'INTEL';
 
 export default function RightSidebar() {
   const { activeCommodity } = useCommodity();
-  const [news, setNews] = useState<NewsItem[]>([]);
+  const [news, setNews] = useState<GNewsArticle[]>([]);
+  const [summary, setSummary] = useState<string | null>(null);
   const [stocks, setStocks] = useState<StockQuote[]>([]);
   const [isNewsLoading, setIsNewsLoading] = useState(true);
+  const [isSummaryLoading, setIsSummaryLoading] = useState(true);
   const [isStocksLoading, setIsStocksLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>('FEED');
 
@@ -20,10 +23,21 @@ export default function RightSidebar() {
 
   useEffect(() => {
     setIsNewsLoading(true);
+    setIsSummaryLoading(true);
     setIsStocksLoading(true);
-    fetchNews(activeCommodity.id)
-      .then(setNews)
-      .finally(() => setIsNewsLoading(false));
+    setSummary(null);
+
+    fetchGNews(activeCommodity.id)
+      .then(articles => {
+        setNews(articles);
+        setIsNewsLoading(false);
+        // Fetch Gemini summary after articles load
+        fetchSummary(activeCommodity.id, articles)
+          .then(setSummary)
+          .finally(() => setIsSummaryLoading(false));
+      })
+      .catch(() => { setIsNewsLoading(false); setIsSummaryLoading(false); });
+
     fetchStocks(activeCommodity.id)
       .then(setStocks)
       .finally(() => setIsStocksLoading(false));
@@ -374,13 +388,40 @@ export default function RightSidebar() {
         {/* FEED TAB */}
         {activeTab === 'FEED' && (
           <>
-            <div className="flex items-center justify-between mb-2">
+            {/* Gemini daily summary */}
+            <div className="border border-[#1a1a1a] rounded bg-[#0a0a0a] p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <Sparkles className="w-3.5 h-3.5" style={{ color: activeCommodity.color }} />
+                <span className="text-[10px] font-mono tracking-widest uppercase" style={{ color: activeCommodity.color }}>
+                  AI Daily Brief
+                </span>
+                <span className="text-[9px] font-mono text-gray-700 ml-auto">Gemini · {new Date().toLocaleDateString()}</span>
+              </div>
+              {isSummaryLoading ? (
+                <div className="space-y-1.5">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="h-2.5 bg-[#1a1a1a] rounded animate-pulse" style={{ width: `${75 + i * 5}%` }} />
+                  ))}
+                </div>
+              ) : summary ? (
+                <div className="space-y-1.5">
+                  {summary.split('\n').filter(l => l.trim()).map((line, i) => (
+                    <p key={i} className="text-[11px] text-gray-400 leading-relaxed">{line}</p>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11px] text-gray-600 font-mono">Summary unavailable</p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Newspaper className="w-4 h-4" style={{ color: activeCommodity.color }} />
-                <h2 className="text-gray-300 font-mono text-xs tracking-widest uppercase">Live News Feed</h2>
+                <h2 className="text-gray-300 font-mono text-xs tracking-widest uppercase">News Feed</h2>
               </div>
-              <span className="text-[10px] font-mono text-gray-600">SRC: FINNHUB</span>
+              <span className="text-[10px] font-mono text-gray-600">SRC: GNEWS</span>
             </div>
+
             {isNewsLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="animate-pulse border border-[#222222] rounded p-4 bg-[#0a0a0a]">
