@@ -22,6 +22,8 @@ const STOCK_META: Record<string, { ticker: string; name: string }[]> = {
     { ticker: 'LEU',   name: 'Centrus Energy' },
     { ticker: 'OKLO',  name: 'Oklo Inc' },
     { ticker: 'SMR',   name: 'NuScale Power' },
+    { ticker: 'NNE',   name: 'Nano Nuclear Energy' },
+    { ticker: 'UROY',  name: 'Uranium Royalty Corp' },
     { ticker: 'CEG',   name: 'Constellation Energy' },
     { ticker: 'VST',   name: 'Vistra Corp' },
     { ticker: 'URA',   name: 'Global X Uranium ETF' },
