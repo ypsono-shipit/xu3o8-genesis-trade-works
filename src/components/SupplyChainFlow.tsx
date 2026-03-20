@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useCommodity } from '../context/CommodityContext';
 
 interface Stage {
@@ -58,17 +58,17 @@ export default function SupplyChainFlow() {
         Supply Chain
       </div>
 
-      {/* Flow — horizontally scrollable */}
-      <div className="flex items-start gap-1 overflow-x-auto pb-1 scrollbar-none">
+      {/* Flow — vertical */}
+      <div className="flex flex-col gap-1">
         {chain.map((stage, i) => (
-          <div key={stage.label} className="flex items-start gap-1 shrink-0">
+          <div key={stage.label} className="flex flex-col items-center">
             {/* Stage box */}
             <div
-              className="rounded border p-2 min-w-[72px]"
+              className="rounded border p-2 w-full"
               style={{ borderColor: `${color}30`, backgroundColor: `${color}08` }}
             >
               <div
-                className="text-[8px] font-mono font-bold tracking-widest mb-1.5 whitespace-nowrap"
+                className="text-[8px] font-mono font-bold tracking-widest mb-1.5"
                 style={{ color }}
               >
                 {stage.label}
@@ -92,7 +92,7 @@ export default function SupplyChainFlow() {
 
             {/* Arrow between stages */}
             {i < chain.length - 1 && (
-              <ChevronRight className="w-3.5 h-3.5 mt-3 shrink-0" style={{ color: `${color}40` }} />
+              <ChevronDown className="w-3.5 h-3.5 my-0.5 shrink-0" style={{ color: `${color}40` }} />
             )}
           </div>
         ))}
