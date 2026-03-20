@@ -109,12 +109,12 @@ export default function LeftSidebar() {
     async function fetchXu3o8() {
       try {
         const res = await fetch(
-          'https://api.coingecko.com/api/v3/simple/price?ids=xu3o8&vs_currencies=usd&include_24hr_change=true'
+          'https://api.coingecko.com/api/v3/simple/price?ids=uranium&vs_currencies=usd&include_24hr_change=true'
         );
         if (!res.ok) return;
         const data = await res.json();
-        setXu3o8Price(data?.xu3o8?.usd ?? null);
-        setXu3o8Change(data?.xu3o8?.usd_24h_change ?? null);
+        setXu3o8Price(data?.uranium?.usd ?? null);
+        setXu3o8Change(data?.uranium?.usd_24h_change ?? null);
       } catch {}
     }
     fetchXu3o8();
