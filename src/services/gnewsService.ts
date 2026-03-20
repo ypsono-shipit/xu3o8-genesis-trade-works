@@ -57,8 +57,11 @@ export async function fetchGNews(commodityId: string): Promise<GNewsArticle[]> {
 
   try {
     const res = await fetch(`/api/gnews?q=${encodeURIComponent(q)}`);
-    if (!res.ok) return [];
     const data = await res.json();
+    if (!res.ok || data.errors) {
+      console.error('[GNews]', data.errors ?? data.error ?? res.status);
+      return [];
+    }
     const articles: GNewsArticle[] = (data.articles ?? []).map((a: any, i: number) => ({
       id: String(i),
       title: a.title,
@@ -69,7 +72,8 @@ export async function fetchGNews(commodityId: string): Promise<GNewsArticle[]> {
     }));
     setCache(cacheKey, articles);
     return articles;
-  } catch {
+  } catch (e) {
+    console.error('[GNews fetch error]', e);
     return [];
   }
 }
