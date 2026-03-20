@@ -1,119 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Newspaper, ExternalLink, TrendingUp, TrendingDown, Activity, Factory, FileText, Database, RefreshCw, Globe, Zap, ShieldAlert, BarChart3, Truck } from 'lucide-react';
+import { Newspaper, TrendingUp, TrendingDown, Activity, Factory, FileText, Database, RefreshCw, Globe, Zap, Truck } from 'lucide-react';
 import { useCommodity } from '../context/CommodityContext';
-
-interface NewsItem {
-  id: string;
-  title: string;
-  source: string;
-  time: string;
-  url: string;
-  excerpt: string;
-}
-
-const generateMockNews = (commodityName: string): NewsItem[] => [
-  {
-    id: '1',
-    title: `Global ${commodityName} supply chain faces new constraints amid geopolitical tensions`,
-    source: 'Commodity Insider',
-    time: '10 mins ago',
-    url: '#',
-    excerpt: `Major producers of ${commodityName} have announced potential revisions to their 2026 production guidance due to ongoing logistical challenges.`
-  },
-  {
-    id: '2',
-    title: `${commodityName} trading volume surges as institutional interest grows`,
-    source: 'Market Watch',
-    time: '1 hour ago',
-    url: '#',
-    excerpt: `Trading volume for ${commodityName} surged 400% today as institutional investors seek safe haven and industrial assets.`
-  },
-  {
-    id: '3',
-    title: `New technological advancements increase long-term ${commodityName} demand`,
-    source: 'Tech & Energy',
-    time: '3 hours ago',
-    url: '#',
-    excerpt: `Recent breakthroughs in industrial applications signal strong future demand for ${commodityName} globally.`
-  },
-  {
-    id: '4',
-    title: `Major mine restart approval signals shift in ${commodityName} policy`,
-    source: 'Mining.com',
-    time: '5 hours ago',
-    url: '#',
-    excerpt: `Government regulators have greenlit the restart of a major ${commodityName} project, citing global resource security needs.`
-  },
-  {
-    id: '5',
-    title: `AI Data Centers drive unprecedented energy and material renaissance`,
-    source: 'Tech & Energy',
-    time: '12 hours ago',
-    url: '#',
-    excerpt: `Major tech firms are increasingly looking to secure long-term contracts for critical materials like ${commodityName} to fuel massive infrastructure demands.`
-  }
-];
-
-const getMockStocks = (commodityId: string) => {
-  switch (commodityId) {
-    case 'URA':
-      return [
-        { ticker: 'CCJ', name: 'Cameco Corp', price: 45.20, change: 1.25 },
-        { ticker: 'UEC', name: 'Uranium Energy', price: 6.10, change: -0.45 },
-        { ticker: 'OKLO', name: 'Oklo Inc', price: 12.30, change: 5.40 },
-        { ticker: 'SMR', name: 'NuScale Power', price: 14.80, change: 2.10 },
-        { ticker: 'CEG', name: 'Constellation', price: 115.40, change: 0.80 },
-        { ticker: 'URA', name: 'Global X ETF', price: 28.50, change: 1.10 },
-      ];
-    case 'XAU':
-      return [
-        { ticker: 'NEM', name: 'Newmont Corp', price: 38.50, change: 0.85 },
-        { ticker: 'GOLD', name: 'Barrick Gold', price: 16.20, change: -0.15 },
-        { ticker: 'FNV', name: 'Franco-Nevada', price: 112.30, change: 1.40 },
-        { ticker: 'AEM', name: 'Agnico Eagle', price: 62.80, change: 0.90 },
-        { ticker: 'GLD', name: 'SPDR Gold Trust', price: 205.50, change: 1.20 },
-      ];
-    case 'XAG':
-      return [
-        { ticker: 'PAAS', name: 'Pan American', price: 14.20, change: 0.35 },
-        { ticker: 'AG', name: 'First Majestic', price: 5.10, change: -0.10 },
-        { ticker: 'HL', name: 'Hecla Mining', price: 4.80, change: 0.15 },
-        { ticker: 'SLV', name: 'iShares Silver', price: 22.50, change: 0.40 },
-      ];
-    case 'XPD':
-    case 'XPT':
-      return [
-        { ticker: 'SBSW', name: 'Sibanye Stillwater', price: 4.50, change: -0.20 },
-        { ticker: 'IMPUY', name: 'Impala Platinum', price: 6.20, change: 0.10 },
-        { ticker: 'PALL', name: 'Aberdeen Palladium', price: 95.50, change: -1.20 },
-        { ticker: 'PPLT', name: 'Aberdeen Platinum', price: 85.20, change: 0.80 },
-      ];
-    case 'XCU':
-      return [
-        { ticker: 'FCX', name: 'Freeport-McMoRan', price: 42.20, change: 1.15 },
-        { ticker: 'SCCO', name: 'Southern Copper', price: 88.10, change: 2.40 },
-        { ticker: 'TECK', name: 'Teck Resources', price: 45.80, change: 0.60 },
-        { ticker: 'COPX', name: 'Global X Copper', price: 38.50, change: 0.90 },
-      ];
-    case 'WTI':
-      return [
-        { ticker: 'XOM', name: 'Exxon Mobil', price: 105.20, change: 1.25 },
-        { ticker: 'CVX', name: 'Chevron Corp', price: 152.10, change: -0.45 },
-        { ticker: 'COP', name: 'ConocoPhillips', price: 118.30, change: 1.40 },
-        { ticker: 'OXY', name: 'Occidental', price: 62.80, change: 0.80 },
-        { ticker: 'USO', name: 'US Oil Fund', price: 75.50, change: 1.10 },
-      ];
-    default:
-      return [];
-  }
-};
+import { fetchStocks, fetchNews, StockQuote, NewsItem } from '../services/finnhubService';
 
 type Tab = 'FEED' | 'STOCKS' | 'INTEL';
 
 export default function RightSidebar() {
   const { activeCommodity } = useCommodity();
   const [news, setNews] = useState<NewsItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [stocks, setStocks] = useState<StockQuote[]>([]);
+  const [isNewsLoading, setIsNewsLoading] = useState(true);
+  const [isStocksLoading, setIsStocksLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>('FEED');
 
   // IAEA PRIS Data State (Used for URA)
@@ -122,21 +19,14 @@ export default function RightSidebar() {
   const [reactorDataSource, setReactorDataSource] = useState<'LIVE' | 'CACHED'>('CACHED');
 
   useEffect(() => {
-    const fetchNews = async () => {
-      setIsLoading(true);
-      try {
-        // Simulated API call delay
-        setTimeout(() => {
-          setNews(generateMockNews(activeCommodity.name));
-          setIsLoading(false);
-        }, 800);
-      } catch (error) {
-        console.error("Failed to fetch news", error);
-        setIsLoading(false);
-      }
-    };
-
-    fetchNews();
+    setIsNewsLoading(true);
+    setIsStocksLoading(true);
+    fetchNews(activeCommodity.id)
+      .then(setNews)
+      .finally(() => setIsNewsLoading(false));
+    fetchStocks(activeCommodity.id)
+      .then(setStocks)
+      .finally(() => setIsStocksLoading(false));
   }, [activeCommodity.id]);
 
   const fetchReactorData = async () => {
@@ -460,8 +350,6 @@ export default function RightSidebar() {
     }
   };
 
-  const stocksToDisplay = getMockStocks(activeCommodity.id);
-
   return (
     <aside className="w-80 border-l border-[#222222] bg-[#141414]/90 backdrop-blur-md flex flex-col z-20 h-full">
       {/* Tabs Header */}
@@ -486,11 +374,14 @@ export default function RightSidebar() {
         {/* FEED TAB */}
         {activeTab === 'FEED' && (
           <>
-            <div className="flex items-center gap-2 mb-2">
-              <Newspaper className="w-4 h-4" style={{ color: activeCommodity.color }} />
-              <h2 className="text-gray-300 font-mono text-xs tracking-widest uppercase">Live News Feed</h2>
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <Newspaper className="w-4 h-4" style={{ color: activeCommodity.color }} />
+                <h2 className="text-gray-300 font-mono text-xs tracking-widest uppercase">Live News Feed</h2>
+              </div>
+              <span className="text-[10px] font-mono text-gray-600">SRC: FINNHUB</span>
             </div>
-            {isLoading ? (
+            {isNewsLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="animate-pulse border border-[#222222] rounded p-4 bg-[#0a0a0a]">
                   <div className="h-4 bg-[#222222] rounded w-3/4 mb-3"></div>
@@ -499,16 +390,20 @@ export default function RightSidebar() {
                   <div className="h-2 bg-[#222222] rounded w-5/6"></div>
                 </div>
               ))
+            ) : news.length === 0 ? (
+              <div className="p-4 text-center text-xs font-mono text-gray-600 border border-[#222] border-dashed rounded">
+                No recent news found
+              </div>
             ) : (
               news.map((item) => (
-                <a 
-                  key={item.id} 
+                <a
+                  key={item.id}
                   href={item.url}
                   target="_blank"
                   rel="noreferrer"
                   className="block border border-[#222222] rounded p-4 bg-[#0a0a0a] hover:bg-[#222222] transition-all group"
                 >
-                  <h3 className="text-sm font-medium text-gray-200 mb-2 transition-colors line-clamp-2" style={{ color: activeCommodity.color }}>
+                  <h3 className="text-sm font-medium mb-2 transition-colors line-clamp-2" style={{ color: activeCommodity.color }}>
                     {item.title}
                   </h3>
                   <div className="flex items-center justify-between text-xs font-mono text-gray-500 mb-3">
@@ -534,29 +429,41 @@ export default function RightSidebar() {
               </div>
               <span className="text-[10px] font-mono text-gray-600">SRC: FINNHUB</span>
             </div>
-            <div className="space-y-2">
-              {stocksToDisplay.map((stock) => {
-                const isPositive = stock.change >= 0;
-                return (
-                  <div key={stock.ticker} className="flex items-center justify-between p-3 border border-[#222222] rounded bg-[#0a0a0a] hover:border-gray-600 transition-colors">
-                    <div>
-                      <div className="font-mono font-bold text-white">{stock.ticker}</div>
-                      <div className="text-[10px] text-gray-500 uppercase tracking-wider">{stock.name}</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-mono text-sm text-white">${stock.price.toFixed(2)}</div>
-                      <div className={`flex items-center justify-end gap-1 font-mono text-xs ${isPositive ? 'text-[#00ff9d]' : 'text-[#ff3333]'}`}>
-                        {isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                        {Math.abs(stock.change).toFixed(2)}%
+            {isStocksLoading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="animate-pulse flex justify-between p-3 border border-[#222222] rounded bg-[#0a0a0a]">
+                  <div className="space-y-2">
+                    <div className="h-4 bg-[#222222] rounded w-12"></div>
+                    <div className="h-3 bg-[#222222] rounded w-24"></div>
+                  </div>
+                  <div className="space-y-2 text-right">
+                    <div className="h-4 bg-[#222222] rounded w-16"></div>
+                    <div className="h-3 bg-[#222222] rounded w-12 ml-auto"></div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="space-y-2">
+                {stocks.map((stock) => {
+                  const isPositive = stock.change >= 0;
+                  return (
+                    <div key={stock.ticker} className="flex items-center justify-between p-3 border border-[#222222] rounded bg-[#0a0a0a] hover:border-gray-600 transition-colors">
+                      <div>
+                        <div className="font-mono font-bold text-white">{stock.ticker}</div>
+                        <div className="text-[10px] text-gray-500 uppercase tracking-wider">{stock.name}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-mono text-sm text-white">${stock.price.toFixed(2)}</div>
+                        <div className={`flex items-center justify-end gap-1 font-mono text-xs ${isPositive ? 'text-[#00ff9d]' : 'text-[#ff3333]'}`}>
+                          {isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                          {isPositive ? '+' : ''}{stock.change.toFixed(2)}%
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-4 p-3 border border-[#222222] border-dashed rounded bg-[#0a0a0a]/50 text-xs text-gray-500 font-mono text-center">
-              Awaiting live Finnhub API connection...
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </>
         )}
 
