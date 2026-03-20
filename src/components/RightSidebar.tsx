@@ -394,9 +394,9 @@ export default function RightSidebar() {
               <div className="flex items-center gap-2 mb-2">
                 <Sparkles className="w-3.5 h-3.5" style={{ color: activeCommodity.color }} />
                 <span className="text-[10px] font-mono tracking-widest uppercase" style={{ color: activeCommodity.color }}>
-                  AI Daily Brief
+                  Daily Brief
                 </span>
-                <span className="text-[9px] font-mono text-gray-700 ml-auto">Gemini · {new Date().toLocaleDateString()}</span>
+                <span className="text-[9px] font-mono text-gray-700 ml-auto">{new Date().toLocaleDateString()}</span>
               </div>
               {isSummaryLoading ? (
                 <div className="space-y-1.5">
