@@ -3,6 +3,7 @@ import { Newspaper, TrendingUp, TrendingDown, Activity, Factory, FileText, Datab
 import { useCommodity } from '../context/CommodityContext';
 import { fetchStocks, StockQuote } from '../services/finnhubService';
 import { fetchGNews, fetchSummary, GNewsArticle } from '../services/gnewsService';
+import SupplyChainFlow from './SupplyChainFlow';
 
 type Tab = 'FEED' | 'STOCKS' | 'INTEL';
 
@@ -463,6 +464,8 @@ export default function RightSidebar() {
         {/* STOCKS TAB */}
         {activeTab === 'STOCKS' && (
           <>
+            <SupplyChainFlow />
+
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <Activity className="w-4 h-4" style={{ color: activeCommodity.color }} />
