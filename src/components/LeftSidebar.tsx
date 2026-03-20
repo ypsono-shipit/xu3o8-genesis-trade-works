@@ -54,6 +54,8 @@ export default function LeftSidebar() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState('24H');
   const firstPriceRef = useRef<number | null>(null);
+  const [xu3o8Price, setXu3o8Price] = useState<number | null>(null);
+  const [xu3o8Change, setXu3o8Change] = useState<number | null>(null);
 
   // Fetch real price from Ostium
   const refreshPrice = async (manual = false) => {
@@ -101,6 +103,25 @@ export default function LeftSidebar() {
     return () => clearInterval(id);
   }, [activeCommodity.id]);
 
+  // xU3O8 price from CoinGecko (URA only)
+  useEffect(() => {
+    if (activeCommodity.id !== 'URA') { setXu3o8Price(null); setXu3o8Change(null); return; }
+    async function fetchXu3o8() {
+      try {
+        const res = await fetch(
+          'https://api.coingecko.com/api/v3/simple/price?ids=xu3o8&vs_currencies=usd&include_24hr_change=true'
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        setXu3o8Price(data?.xu3o8?.usd ?? null);
+        setXu3o8Change(data?.xu3o8?.usd_24h_change ?? null);
+      } catch {}
+    }
+    fetchXu3o8();
+    const id = setInterval(fetchXu3o8, 60_000);
+    return () => clearInterval(id);
+  }, [activeCommodity.id]);
+
   const displayPrice = livePrice?.mid ?? activeCommodity.basePrice;
   const isPositive = change24h >= 0;
   const marketOpen = livePrice ? (livePrice.isMarketOpen && !livePrice.isDayTradingClosed) : true;
@@ -144,6 +165,27 @@ export default function LeftSidebar() {
           <div className="flex gap-3 text-[10px] font-mono text-gray-600">
             <span>BID <span className="text-gray-500">{livePrice.bid.toFixed(4)}</span></span>
             <span>ASK <span className="text-gray-500">{livePrice.ask.toFixed(4)}</span></span>
+          </div>
+        )}
+
+        {/* xU3O8 token price — URA only */}
+        {activeCommodity.id === 'URA' && (
+          <div className="mt-3 pt-3 border-t border-[#1a1a1a] flex items-center justify-between">
+            <div>
+              <div className="text-[9px] font-mono text-gray-600 mb-0.5">xU3O8 TOKEN</div>
+              <div className="font-mono font-bold text-white text-sm">
+                {xu3o8Price !== null
+                  ? `$${xu3o8Price.toFixed(4)}`
+                  : <span className="text-gray-600 animate-pulse text-xs">Loading…</span>}
+              </div>
+            </div>
+            {xu3o8Change !== null && (
+              <span className={`flex items-center gap-1 font-mono text-xs ${xu3o8Change >= 0 ? 'text-[#00ff9d]' : 'text-[#ff3333]'}`}>
+                {xu3o8Change >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                {xu3o8Change >= 0 ? '+' : ''}{xu3o8Change.toFixed(2)}%
+              </span>
+            )}
+            <span className="text-[9px] font-mono text-gray-700">CoinGecko</span>
           </div>
         )}
       </div>
