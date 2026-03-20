@@ -167,9 +167,8 @@ export default function TradeTicket() {
     collateral: bigint; openPrice: bigint; tp: bigint; sl: bigint;
     trader: `0x${string}`; leverage: bigint; pairIndex: bigint; index: bigint; buy: boolean;
   }, slippageP: bigint): string {
-    // Function selector for openTrade(tuple,tuple,uint8,uint256)
-    // keccak256("openTrade((uint256,uint192,uint192,uint192,address,uint32,uint16,uint8,bool),(address,uint32),uint8,uint256)")
-    const OPEN_TRADE_SELECTOR = '0x9c0b2c83';
+    // keccak256("openTrade((uint256,uint192,uint192,uint192,address,uint32,uint16,uint8,bool),(address,uint32),uint8,uint256)") = 0x742088c0
+    const OPEN_TRADE_SELECTOR = '0x742088c0';
 
     const p = (n: bigint, bytes = 32) => n.toString(16).padStart(bytes * 2, '0');
     const pAddr = (a: string) => a.toLowerCase().replace('0x', '').padStart(64, '0');
