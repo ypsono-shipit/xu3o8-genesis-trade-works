@@ -142,7 +142,7 @@ export default function LeftSidebar() {
   const marketOpen = livePrice ? (livePrice.isMarketOpen && !livePrice.isDayTradingClosed) : true;
 
   return (
-    <aside className="w-80 border-r border-[#222222] bg-[#141414]/90 backdrop-blur-md flex flex-col z-20 h-full">
+    <aside className="w-full md:w-80 border-r border-[#222222] bg-[#141414]/90 backdrop-blur-md flex flex-col z-20 h-full">
       <div className="p-6 border-b border-[#222222]">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-gray-400 font-mono text-sm flex items-center gap-2">

@@ -365,7 +365,7 @@ export default function RightSidebar() {
   };
 
   return (
-    <aside className="w-80 border-l border-[#222222] bg-[#141414]/90 backdrop-blur-md flex flex-col z-20 h-full">
+    <aside className="w-full md:w-80 border-l border-[#222222] bg-[#141414]/90 backdrop-blur-md flex flex-col z-20 h-full">
       {/* Tabs Header */}
       <div className="flex border-b border-[#222222] bg-[#0a0a0a]">
         {(['FEED', 'STOCKS', 'INTEL'] as Tab[]).map((tab) => (

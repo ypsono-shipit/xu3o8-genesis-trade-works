@@ -5,7 +5,7 @@ export default function BottomBar() {
   const { activeCommodity } = useCommodity();
   
   return (
-    <footer className="h-10 border-t border-[#222222] bg-[#0a0a0a]/90 flex items-center justify-between px-4 z-20 relative text-xs font-mono text-gray-500">
+    <footer className="hidden md:flex h-10 border-t border-[#222222] bg-[#0a0a0a]/90 items-center justify-between px-4 z-20 relative text-xs font-mono text-gray-500">
       <div className="flex items-center gap-6">
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5" style={{ color: activeCommodity.color }} />

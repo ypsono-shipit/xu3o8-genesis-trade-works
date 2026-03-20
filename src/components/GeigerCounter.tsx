@@ -49,7 +49,7 @@ export default function GeigerCounter() {
   return (
     <button
       onClick={() => setIsMuted(!isMuted)}
-      className="fixed bottom-14 right-6 z-50 bg-[#141414] border border-[#222222] p-2 rounded-full text-gray-400 hover:text-[#00ff9d] hover:border-[#00ff9d] transition-all shadow-lg"
+      className="fixed bottom-[4.5rem] md:bottom-14 right-4 md:right-6 z-50 bg-[#141414] border border-[#222222] p-2 rounded-full text-gray-400 hover:text-[#00ff9d] hover:border-[#00ff9d] transition-all shadow-lg"
       title={isMuted ? "Unmute Geiger Counter" : "Mute Geiger Counter"}
     >
       {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
