@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Activity, Radio, Globe, ChevronDown } from 'lucide-react';
+import { Activity, Radio, Globe, ChevronDown, Wallet, LogOut } from 'lucide-react';
 import { useCommodity, COMMODITIES, CommodityId } from '../context/CommodityContext';
+import { useWallet } from '../context/WalletContext';
 
 export default function Navbar() {
   const [time, setTime] = useState(new Date());
   const { activeCommodity, setActiveCommodity } = useCommodity();
+  const { address, isConnected, isArbitrum, connect, disconnect } = useWallet();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   useEffect(() => {
@@ -81,6 +83,26 @@ export default function Navbar() {
         <div className="px-3 py-1 rounded border" style={{ color: activeCommodity.color, backgroundColor: `${activeCommodity.color}10`, borderColor: `${activeCommodity.color}20` }}>
           {time.toISOString().replace('T', ' ').substring(0, 19)} UTC
         </div>
+
+        {/* Wallet button */}
+        {isConnected ? (
+          <div className="flex items-center gap-2">
+            <div className={`flex items-center gap-1.5 px-3 py-1 rounded border text-[10px] ${isArbitrum ? 'border-green-500/30 text-green-400 bg-green-500/5' : 'border-orange-500/30 text-orange-400 bg-orange-500/5'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${isArbitrum ? 'bg-green-400 animate-pulse' : 'bg-orange-400'}`} />
+              {address?.slice(0, 6)}…{address?.slice(-4)}
+            </div>
+            <button onClick={disconnect} className="text-gray-600 hover:text-red-400 transition-colors" title="Disconnect">
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={connect}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#333] text-gray-400 hover:border-[#555] hover:text-gray-200 transition-all text-xs"
+          >
+            <Wallet className="w-3 h-3" /> Connect Wallet
+          </button>
+        )}
       </div>
     </header>
   );

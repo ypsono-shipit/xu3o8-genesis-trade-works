@@ -1,25 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TrendingUp, TrendingDown, RefreshCw, BarChart2 } from 'lucide-react';
 import { ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { useCommodity } from '../context/CommodityContext';
+import { fetchPrice, OstiumPrice } from '../services/ostiumService';
 
-// Mock data generator for the chart
-const generateCandleData = (points: number, startPrice: number) => {
-  let currentPrice = startPrice;
+// Build simulated candle history seeded from a real price
+const buildCandleHistory = (points: number, seedPrice: number) => {
+  let cur = seedPrice;
   return Array.from({ length: points }).map((_, i) => {
-    const open = currentPrice;
-    const close = currentPrice + (Math.random() - 0.48) * (startPrice * 0.02);
-    const high = Math.max(open, close) + Math.random() * (startPrice * 0.01);
-    const low = Math.min(open, close) - Math.random() * (startPrice * 0.01);
-    currentPrice = close;
+    const open = cur;
+    const close = cur + (Math.random() - 0.48) * (seedPrice * 0.015);
+    const high = Math.max(open, close) + Math.random() * (seedPrice * 0.005);
+    const low  = Math.min(open, close) - Math.random() * (seedPrice * 0.005);
+    cur = close;
     return {
       time: new Date(Date.now() - (points - i) * 3600000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      open: Number(open.toFixed(2)),
-      close: Number(close.toFixed(2)),
-      high: Number(high.toFixed(2)),
-      low: Number(low.toFixed(2)),
-      // We need a single value for the YAxis domain calculation
-      price: Number(close.toFixed(2)),
+      open: Number(open.toFixed(4)),
+      close: Number(close.toFixed(4)),
+      high: Number(high.toFixed(4)),
+      low: Number(low.toFixed(4)),
+      price: Number(close.toFixed(4)),
     };
   });
 };
@@ -47,54 +47,63 @@ const Candlestick = (props: any) => {
 
 export default function LeftSidebar() {
   const { activeCommodity } = useCommodity();
-  
-  const [priceData, setPriceData] = useState({
-    price: activeCommodity.basePrice,
-    change24h: 2.15,
-    volume: 12500000,
-    marketCap: 138000000,
-    supply: 1600000,
-  });
-  
-  const [chartData, setChartData] = useState(generateCandleData(24, activeCommodity.basePrice));
+
+  const [livePrice, setLivePrice] = useState<OstiumPrice | null>(null);
+  const [change24h, setChange24h] = useState<number>(0);
+  const [chartData, setChartData] = useState(() => buildCandleHistory(24, activeCommodity.basePrice));
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState('24H');
+  const firstPriceRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    // Reset data when commodity changes
-    setPriceData({
-      price: activeCommodity.basePrice,
-      change24h: (Math.random() - 0.4) * 5,
-      volume: Math.floor(Math.random() * 50000000) + 10000000,
-      marketCap: Math.floor(Math.random() * 500000000) + 100000000,
-      supply: Math.floor(Math.random() * 5000000) + 1000000,
-    });
-    setChartData(generateCandleData(24, activeCommodity.basePrice));
-  }, [activeCommodity.id]);
-
-  const fetchPrice = async () => {
-    setIsRefreshing(true);
+  // Fetch real price from Ostium
+  const refreshPrice = async (manual = false) => {
+    if (manual) setIsRefreshing(true);
     try {
-      // Simulate fetch for the specific commodity
-      setTimeout(() => {
-        setPriceData(prev => ({
-          ...prev,
-          price: Number((prev.price + (Math.random() - 0.45) * (prev.price * 0.01)).toFixed(2)),
-          change24h: Number((prev.change24h + (Math.random() - 0.5) * 0.2).toFixed(2)),
-        }));
-        setIsRefreshing(false);
-      }, 500);
-    } catch (e) {
-      setIsRefreshing(false);
+      const p = await fetchPrice(activeCommodity.id);
+      if (p) {
+        setLivePrice(p);
+        // Track session change using the first price seen as baseline
+        if (firstPriceRef.current === null) {
+          firstPriceRef.current = p.mid;
+        }
+        const pct = ((p.mid - firstPriceRef.current) / firstPriceRef.current) * 100;
+        setChange24h(pct);
+        // Append latest close to chart
+        setChartData(prev => {
+          const newPoint = {
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            open: prev[prev.length - 1]?.close ?? p.mid,
+            close: p.mid,
+            high: p.ask,
+            low: p.bid,
+            price: p.mid,
+          };
+          return [...prev.slice(-47), newPoint];
+        });
+      }
+    } finally {
+      if (manual) setIsRefreshing(false);
     }
   };
 
+  // Reset when commodity changes
   useEffect(() => {
-    const interval = setInterval(fetchPrice, 30000);
-    return () => clearInterval(interval);
+    firstPriceRef.current = null;
+    setLivePrice(null);
+    setChange24h(0);
+    setChartData(buildCandleHistory(24, activeCommodity.basePrice));
+    refreshPrice();
   }, [activeCommodity.id]);
 
-  const isPositive = priceData.change24h >= 0;
+  // Poll every 7s
+  useEffect(() => {
+    const id = setInterval(() => refreshPrice(), 7000);
+    return () => clearInterval(id);
+  }, [activeCommodity.id]);
+
+  const displayPrice = livePrice?.mid ?? activeCommodity.basePrice;
+  const isPositive = change24h >= 0;
+  const marketOpen = livePrice ? (livePrice.isMarketOpen && !livePrice.isDayTradingClosed) : true;
 
   return (
     <aside className="w-80 border-r border-[#222222] bg-[#141414]/90 backdrop-blur-md flex flex-col z-20 h-full">
@@ -104,41 +113,55 @@ export default function LeftSidebar() {
             <BarChart2 className="w-4 h-4" />
             {activeCommodity.symbol}
           </h2>
-          <button 
-            onClick={fetchPrice}
-            className={`text-gray-500 hover:text-white transition-colors ${isRefreshing ? 'animate-spin' : ''}`}
-            style={{ color: isRefreshing ? activeCommodity.color : undefined }}
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <span className={`text-[9px] font-mono ${marketOpen ? 'text-green-500' : 'text-red-500'}`}>
+              {marketOpen ? '● OPEN' : '● CLOSED'}
+            </span>
+            <button
+              onClick={() => refreshPrice(true)}
+              className={`text-gray-500 hover:text-white transition-colors ${isRefreshing ? 'animate-spin' : ''}`}
+              style={{ color: isRefreshing ? activeCommodity.color : undefined }}
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          </div>
         </div>
-        
+
         <div className="flex items-end gap-3 mb-1">
           <span className="text-4xl font-mono font-bold text-white tracking-tight">
-            ${priceData.price.toFixed(2)}
+            ${displayPrice < 10
+              ? displayPrice.toFixed(4)
+              : displayPrice < 1000
+                ? displayPrice.toFixed(2)
+                : displayPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
           <span className={`flex items-center gap-1 font-mono text-sm mb-1 ${isPositive ? 'text-[#00ff9d]' : 'text-[#ff3333]'}`}>
             {isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-            {Math.abs(priceData.change24h).toFixed(2)}%
+            {Math.abs(change24h).toFixed(2)}%
           </span>
         </div>
-        <div className="text-xs text-gray-500 font-mono">PHYSICAL SPOT REF: ~${activeCommodity.basePrice.toFixed(2)}</div>
+        {livePrice && (
+          <div className="flex gap-3 text-[10px] font-mono text-gray-600">
+            <span>BID <span className="text-gray-500">{livePrice.bid.toFixed(4)}</span></span>
+            <span>ASK <span className="text-gray-500">{livePrice.ask.toFixed(4)}</span></span>
+          </div>
+        )}
       </div>
 
       <div className="p-6 border-b border-[#222222] grid grid-cols-2 gap-4 font-mono text-sm">
         <div>
-          <div className="text-gray-500 text-xs mb-1">24H VOLUME</div>
-          <div className="text-white">${(priceData.volume / 1000000).toFixed(2)}M</div>
+          <div className="text-gray-500 text-xs mb-1">SOURCE</div>
+          <div className="text-white text-xs">Ostium Protocol</div>
         </div>
         <div>
-          <div className="text-gray-500 text-xs mb-1">MARKET CAP</div>
-          <div className="text-white">${(priceData.marketCap / 1000000).toFixed(2)}M</div>
+          <div className="text-gray-500 text-xs mb-1">NETWORK</div>
+          <div className="text-white text-xs">Arbitrum One</div>
         </div>
         <div className="col-span-2">
-          <div className="text-gray-500 text-xs mb-1">CIRCULATING SUPPLY</div>
+          <div className="text-gray-500 text-xs mb-1">PRICE FEED</div>
           <div className="text-white flex justify-between">
-            <span>{priceData.supply.toLocaleString()} {activeCommodity.id}</span>
-            <span className="text-[#ffcc00]">100% BACKED</span>
+            <span className="text-xs">{activeCommodity.id} / USD</span>
+            <span className="text-[#ffcc00] text-xs">LIVE ●</span>
           </div>
         </div>
       </div>
