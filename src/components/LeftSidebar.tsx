@@ -4,17 +4,36 @@ import { ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from '
 import { useCommodity } from '../context/CommodityContext';
 import { fetchPrice, OstiumPrice } from '../services/ostiumService';
 
-// Build simulated candle history seeded from a real price
-const buildCandleHistory = (points: number, seedPrice: number) => {
+type Timeframe = '1H' | '24H' | '7D' | '30D' | '1Y';
+
+// Config per timeframe: [candle count, interval ms, volatility multiplier, label formatter]
+const TF_CONFIG: Record<Timeframe, {
+  candles: number;
+  intervalMs: number;
+  volatility: number;
+  label: (ts: number) => string;
+}> = {
+  '1H':  { candles: 12, intervalMs: 5 * 60_000,       volatility: 0.003,  label: ts => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
+  '24H': { candles: 24, intervalMs: 60 * 60_000,       volatility: 0.008,  label: ts => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
+  '7D':  { candles: 28, intervalMs: 6 * 60 * 60_000,   volatility: 0.015,  label: ts => new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) },
+  '30D': { candles: 30, intervalMs: 24 * 60 * 60_000,  volatility: 0.025,  label: ts => new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) },
+  '1Y':  { candles: 52, intervalMs: 7 * 24 * 60 * 60_000, volatility: 0.04, label: ts => new Date(ts).toLocaleDateString([], { month: 'short', year: '2-digit' }) },
+};
+
+const buildCandleHistory = (tf: Timeframe, seedPrice: number) => {
+  const { candles, intervalMs, volatility, label } = TF_CONFIG[tf];
+  const now = Date.now();
   let cur = seedPrice;
-  return Array.from({ length: points }).map((_, i) => {
+  return Array.from({ length: candles }).map((_, i) => {
+    const ts = now - (candles - i) * intervalMs;
     const open = cur;
-    const close = cur + (Math.random() - 0.48) * (seedPrice * 0.015);
-    const high = Math.max(open, close) + Math.random() * (seedPrice * 0.005);
-    const low  = Math.min(open, close) - Math.random() * (seedPrice * 0.005);
+    const close = cur + (Math.random() - 0.48) * seedPrice * volatility;
+    const wick = seedPrice * volatility * 0.4;
+    const high = Math.max(open, close) + Math.random() * wick;
+    const low  = Math.min(open, close) - Math.random() * wick;
     cur = close;
     return {
-      time: new Date(Date.now() - (points - i) * 3600000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      time: label(ts),
       open: Number(open.toFixed(4)),
       close: Number(close.toFixed(4)),
       high: Number(high.toFixed(4)),
@@ -50,10 +69,11 @@ export default function LeftSidebar() {
 
   const [livePrice, setLivePrice] = useState<OstiumPrice | null>(null);
   const [change24h, setChange24h] = useState<number>(0);
-  const [chartData, setChartData] = useState(() => buildCandleHistory(24, activeCommodity.basePrice));
+  const [activeTab, setActiveTab] = useState<Timeframe>('24H');
+  const [chartData, setChartData] = useState(() => buildCandleHistory('24H', activeCommodity.basePrice));
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState('24H');
   const firstPriceRef = useRef<number | null>(null);
+  const seedPriceRef = useRef<number>(activeCommodity.basePrice);
   const [xu3o8Price, setXu3o8Price] = useState<number | null>(null);
   const [xu3o8Change, setXu3o8Change] = useState<number | null>(null);
 
@@ -64,24 +84,13 @@ export default function LeftSidebar() {
       const p = await fetchPrice(activeCommodity.id);
       if (p) {
         setLivePrice(p);
+        seedPriceRef.current = p.mid;
         // Track session change using the first price seen as baseline
         if (firstPriceRef.current === null) {
           firstPriceRef.current = p.mid;
         }
         const pct = ((p.mid - firstPriceRef.current) / firstPriceRef.current) * 100;
         setChange24h(pct);
-        // Append latest close to chart
-        setChartData(prev => {
-          const newPoint = {
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            open: prev[prev.length - 1]?.close ?? p.mid,
-            close: p.mid,
-            high: p.ask,
-            low: p.bid,
-            price: p.mid,
-          };
-          return [...prev.slice(-47), newPoint];
-        });
       }
     } finally {
       if (manual) setIsRefreshing(false);
@@ -91,11 +100,17 @@ export default function LeftSidebar() {
   // Reset when commodity changes
   useEffect(() => {
     firstPriceRef.current = null;
+    seedPriceRef.current = activeCommodity.basePrice;
     setLivePrice(null);
     setChange24h(0);
-    setChartData(buildCandleHistory(24, activeCommodity.basePrice));
+    setChartData(buildCandleHistory(activeTab, activeCommodity.basePrice));
     refreshPrice();
   }, [activeCommodity.id]);
+
+  // Rebuild chart when tab changes
+  useEffect(() => {
+    setChartData(buildCandleHistory(activeTab, seedPriceRef.current));
+  }, [activeTab]);
 
   // Poll every 7s
   useEffect(() => {
@@ -210,7 +225,7 @@ export default function LeftSidebar() {
 
       <div className="flex-1 flex flex-col p-4">
         <div className="flex items-center justify-between mb-4 bg-[#0a0a0a] rounded p-1">
-          {['1H', '24H', '7D', '30D', '1Y'].map(tab => (
+          {(['1H', '24H', '7D', '30D', '1Y'] as Timeframe[]).map(tab => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
