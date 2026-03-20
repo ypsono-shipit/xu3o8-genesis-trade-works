@@ -51,7 +51,8 @@ export default function TradeTicket() {
   const [usdcBalance, setUsdcBalance] = useState<number | null>(null);
 
   const col = Number(collateral) || 0;
-  const lev = Number(leverage) || 1;
+  const maxLev = activeCommodity.maxLeverage;
+  const lev = Math.min(Number(leverage) || 1, maxLev);
   const posSize = col * lev;
   const slipPct = Number(slippage) || 1;
 
@@ -316,17 +317,17 @@ export default function TradeTicket() {
             <span className="text-[10px]" style={{ color }}>{lev}×</span>
           </div>
           <input
-            type="range" min="1" max="50" step="1"
-            value={leverage}
+            type="range" min="1" max={maxLev} step="1"
+            value={Math.min(Number(leverage), maxLev)}
             onChange={e => setLeverage(e.target.value)}
             className="w-full accent-current"
             style={{ accentColor: color }}
           />
           <div className="flex justify-between text-[9px] text-gray-700 mt-0.5">
-            <span>1×</span><span>10×</span><span>25×</span><span>50×</span>
+            <span>1×</span><span>{Math.round(maxLev / 4)}×</span><span>{Math.round(maxLev / 2)}×</span><span>{maxLev}×</span>
           </div>
           <div className="flex gap-1 mt-1.5">
-            {[2, 5, 10, 25, 50].map(v => (
+            {[2, 5, 10, Math.round(maxLev / 2), maxLev].filter((v, i, a) => a.indexOf(v) === i && v <= maxLev).map(v => (
               <button key={v} onClick={() => setLeverage(v.toString())}
                 className={`flex-1 py-1 text-[10px] border rounded transition-colors ${
                   lev === v
