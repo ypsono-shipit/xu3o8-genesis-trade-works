@@ -106,7 +106,8 @@ export default function TradeTicket() {
       const collateralRaw = toFixed6(col); // USDC 6 decimals
 
       // 1. Check & request USDC approval
-      const allowanceData = SELECTORS.allowance + padAddress(address) + padAddress(CONTRACTS.trading);
+      // The trading storage contract is the one that calls transferFrom, so it needs the allowance
+      const allowanceData = SELECTORS.allowance + padAddress(address) + padAddress(CONTRACTS.tradingStorage);
       const allowanceHex: string = await window.ethereum.request({
         method: 'eth_call',
         params: [{ to: CONTRACTS.usdc, data: allowanceData }, 'latest'],
@@ -116,7 +117,7 @@ export default function TradeTicket() {
       if (currentAllowance < collateralRaw) {
         // Approve max uint256
         const maxUint = (2n ** 256n - 1n).toString(16).padStart(64, '0');
-        const approveData = '0x095ea7b3' + padAddress(CONTRACTS.trading) + maxUint;
+        const approveData = '0x095ea7b3' + padAddress(CONTRACTS.tradingStorage) + maxUint;
         const approveTxHash: string = await window.ethereum.request({
           method: 'eth_sendTransaction',
           params: [{ from: address, to: CONTRACTS.usdc, data: approveData }],
