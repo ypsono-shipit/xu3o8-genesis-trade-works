@@ -20,8 +20,11 @@ function toFixed6(n: number): bigint {
   return BigInt(Math.round(n * 1_000_000));
 }
 
-function toFixed9(n: number): bigint {
-  return BigInt(Math.round(n * 1_000_000_000));
+// PRECISION_18: split into int + decimal to avoid JS float overflow
+function toFixed18(n: number): bigint {
+  const intPart = Math.floor(n);
+  const decPart = Math.round((n - intPart) * 1_000_000_000);
+  return BigInt(intPart) * 1_000_000_000_000_000_000n + BigInt(decPart) * 1_000_000_000n;
 }
 
 function padAddress(addr: string): string {
@@ -126,9 +129,9 @@ export default function TradeTicket() {
 
       // 2. Encode openTrade calldata
       const midPrice = price.mid;
-      const openPriceRaw = toFixed9(midPrice);
-      const slippageRaw = toFixed9(slipPct / 100);
-      const leverageRaw = lev * 1000; // stored as leverage * 1000 in contract
+      const openPriceRaw = toFixed18(midPrice);      // PRECISION_18
+      const slippageRaw = BigInt(Math.round(slipPct * 100)); // PRECISION_2 (1% = 100, max 9999)
+      const leverageRaw = lev * 100;                // PRECISION_2 (10x = 1000)
 
       // TP / SL = 0 means no TP/SL
       const tpRaw = 0n;
