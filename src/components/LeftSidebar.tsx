@@ -173,7 +173,7 @@ export default function LeftSidebar() {
           <div className="mt-3 pt-3 border-t border-[#1a1a1a] flex items-center justify-between">
             <div>
               <div className="text-[9px] font-mono text-gray-600 mb-0.5">xU3O8 TOKEN</div>
-              <div className="font-mono font-bold text-white text-sm">
+              <div className="font-mono font-bold text-white text-4xl tracking-tight">
                 {xu3o8Price !== null
                   ? `$${xu3o8Price.toFixed(4)}`
                   : <span className="text-gray-600 animate-pulse text-xs">Loading…</span>}
