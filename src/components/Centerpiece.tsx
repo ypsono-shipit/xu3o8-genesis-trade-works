@@ -90,7 +90,7 @@ function CommodityOre() {
             </div>
             <div className="flex justify-between text-gray-300 mt-1 pt-1 border-t border-[#222222]">
               <span>SPOT REF:</span>
-              <span className="animate-pulse" style={{ color: activeCommodity.color }}>${(livePrice ?? activeCommodity.basePrice).toFixed(2)}</span>
+              <span className="animate-pulse" style={{ color: activeCommodity.color }}>${activeCommodity.basePrice.toFixed(2)}</span>
             </div>
           </div>
         </Html>
@@ -120,7 +120,7 @@ function CommodityOre() {
 }
 
 export default function Centerpiece() {
-  const { activeCommodity, livePrice } = useCommodity();
+  const { activeCommodity } = useCommodity();
   
   return (
     <div className="w-full h-full relative" style={{ backgroundImage: `radial-gradient(circle at center, ${activeCommodity.color}0d 0%, transparent 70%)` }}>
