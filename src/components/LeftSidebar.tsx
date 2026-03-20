@@ -65,7 +65,7 @@ const Candlestick = (props: any) => {
 };
 
 export default function LeftSidebar() {
-  const { activeCommodity } = useCommodity();
+  const { activeCommodity, setLivePrice: setContextLivePrice } = useCommodity();
 
   const [livePrice, setLivePrice] = useState<OstiumPrice | null>(null);
   const [change24h, setChange24h] = useState<number>(0);
@@ -84,6 +84,7 @@ export default function LeftSidebar() {
       const p = await fetchPrice(activeCommodity.id);
       if (p) {
         setLivePrice(p);
+        setContextLivePrice(p.mid);
         seedPriceRef.current = p.mid;
         // Track session change using the first price seen as baseline
         if (firstPriceRef.current === null) {
@@ -102,6 +103,7 @@ export default function LeftSidebar() {
     firstPriceRef.current = null;
     seedPriceRef.current = activeCommodity.basePrice;
     setLivePrice(null);
+    setContextLivePrice(null);
     setChange24h(0);
     setChartData(buildCandleHistory(activeTab, activeCommodity.basePrice));
     refreshPrice();

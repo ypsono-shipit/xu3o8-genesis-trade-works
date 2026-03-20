@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useRef } from 'react';
 
 export type CommodityId = 'URA' | 'XAU' | 'XAG' | 'XPD' | 'XPT' | 'XCU' | 'WTI';
 
@@ -24,18 +24,23 @@ export const COMMODITIES: Record<CommodityId, Commodity> = {
 interface CommodityContextType {
   activeCommodity: Commodity;
   setActiveCommodity: (id: CommodityId) => void;
+  livePrice: number | null;
+  setLivePrice: (price: number | null) => void;
 }
 
 const CommodityContext = createContext<CommodityContextType | undefined>(undefined);
 
 export const CommodityProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeCommodityId, setActiveCommodityId] = useState<CommodityId>('URA');
+  const [livePrice, setLivePrice] = useState<number | null>(null);
 
   return (
     <CommodityContext.Provider
       value={{
         activeCommodity: COMMODITIES[activeCommodityId],
         setActiveCommodity: setActiveCommodityId,
+        livePrice,
+        setLivePrice,
       }}
     >
       {children}
