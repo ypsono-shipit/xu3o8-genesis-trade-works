@@ -29,9 +29,11 @@ function formatTimeAgo(iso: string): string {
   return `${Math.floor(diff / 1440)}d ago`;
 }
 
+const CACHE_VERSION = 'v2';
+
 function getCached<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(`${CACHE_VERSION}_${key}`);
     if (!raw) return null;
     const { date, data } = JSON.parse(raw);
     if (date !== todayStr()) return null;
@@ -43,7 +45,7 @@ function getCached<T>(key: string): T | null {
 
 function setCache<T>(key: string, data: T) {
   try {
-    localStorage.setItem(key, JSON.stringify({ date: todayStr(), data }));
+    localStorage.setItem(`${CACHE_VERSION}_${key}`, JSON.stringify({ date: todayStr(), data }));
   } catch {}
 }
 
