@@ -1,5 +1,4 @@
-const TOKEN = import.meta.env.VITE_FINNHUB_TOKEN as string;
-const BASE = 'https://finnhub.io/api/v1';
+const BASE = '/api/finnhub';
 
 export interface StockQuote {
   ticker: string;
@@ -70,7 +69,7 @@ const STOCK_META: Record<string, { ticker: string; name: string }[]> = {
 
 async function fetchQuote(ticker: string): Promise<{ c: number; pc: number } | null> {
   try {
-    const res = await fetch(`${BASE}/quote?symbol=${ticker}&token=${TOKEN}`);
+    const res = await fetch(`${BASE}?path=quote&symbol=${ticker}`);
     if (!res.ok) return null;
     return res.json();
   } catch {
@@ -124,7 +123,7 @@ export async function fetchNews(commodityId: string): Promise<NewsItem[]> {
     const fmt = (d: Date) => d.toISOString().split('T')[0];
 
     const res = await fetch(
-      `${BASE}/company-news?symbol=${ticker}&from=${fmt(from)}&to=${fmt(today)}&token=${TOKEN}`
+      `${BASE}?path=company-news&symbol=${ticker}&from=${fmt(from)}&to=${fmt(today)}`
     );
     if (!res.ok) return [];
     const data: any[] = await res.json();
